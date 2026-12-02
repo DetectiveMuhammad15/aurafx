@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuraFX | مكتبة الخلفيات المتحركة الاحترافية</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Cairo & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Custom Scrollbar for Control Panel & Code Modal */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(139, 92, 246, 0.5);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(139, 92, 246, 0.8);
+    }
+
+    /* Custom Range Input Styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.12);
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #a855f7;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(168, 85, 247, 0.8);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+      background: #c084fc;
+    }
+
+    /* Ensure canvas fills container seamlessly */
+    #aurafx-stage canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans overflow-x-hidden selection:bg-purple-500 selection:text-white">
+
+  <!-- Fullscreen Live Canvas Stage -->
+  <div id="aurafx-stage" class="fixed inset-0 z-0 w-full h-full"></div>
+
+  <!-- Top Navigation / Brand Header -->
+  <header class="relative z-10 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-8 py-4 pointer-events-none">
+    <!-- Brand Logo -->
+    <div class="pointer-events-auto flex items-center gap-3 bg-slate-900/60 backdrop-blur-xl border border-white/10 px-4 py-2.5 rounded-2xl shadow-2xl">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-purple-500/30">
+        <i class="fa-solid fa-wand-magic-sparkles text-white text-lg"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-l from-white via-purple-200 to-indigo-300 bg-clip-text text-transparent">
+            AuraFX <span class="text-xs font-mono font-normal px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">v1.0</span>
+          </h1>
+        </div>
+        <p class="text-xs text-slate-400">مكتبة الخلفيات المتحركة عالية الأداء (60 FPS)</p>
+      </div>
+    </div>
+
+    <!-- Quick Action Buttons -->
+    <div class="pointer-events-auto flex items-center gap-2 sm:gap-3">
+      <!-- Toggle Controls Button -->
+      <button id="btn-toggle-panel" class="flex items-center gap-2 bg-slate-900/70 hover:bg-slate-800/80 backdrop-blur-xl border border-white/15 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-lg">
+        <i class="fa-solid fa-sliders text-purple-400"></i>
+        <span id="toggle-panel-text">إخفاء التحكم</span>
+      </button>
+
+      <!-- Export / Get Code CTA -->
+      <button id="btn-open-code" class="flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white px-4 sm:px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg shadow-purple-600/30 transition-all transform hover:scale-[1.02] active:scale-[0.98]">
+        <i class="fa-solid fa-code"></i>
+        <span>تصدير الكود والمكتبة</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Center Hero Showcase Overlay -->
+  <main id="hero-overlay" class="relative z-10 pointer-events-none flex flex-col items-center justify-center text-center px-4 min-h-[calc(100vh-140px)] transition-opacity duration-300">
+    <div class="max-w-2xl mx-auto space-y-4 select-none">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 backdrop-blur-md border border-white/10 text-xs sm:text-sm text-purple-300 font-medium">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+        <span>Zero Dependencies • Pure HTML5 Canvas • HiDPI Ready</span>
+      </div>
+      <h2 class="text-3xl sm:text-5xl md:text-6xl font-extrabold leading-tight tracking-tight drop-shadow-2xl">
+        اصنع خلفيات مذهلة
+        <span class="block bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent mt-1">
+          بسطر كود واحد فقط
+        </span>
+      </h2>
+      <p class="text-sm sm:text-base text-slate-300/90 max-w-xl mx-auto leading-relaxed drop-shadow">
+        حرّك مؤشر الفأرة أو المس الشاشة للتفاعل المباشر مع الخلفية، وجرّب الأنماط والألوان من لوحة التحكم الجانبية ثم حمّل ملف المكتبة جاهزاً لموقعك.
+      </p>
+      <div class="pt-2 flex flex-wrap items-center justify-center gap-3 pointer-events-auto">
+        <button id="btn-randomize" class="flex items-center gap-2 bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all">
+          <i class="fa-solid fa-shuffle text-pink-400"></i>
+          <span>توليد مظهر عشوائي</span>
+        </button>
+        <button id="btn-toggle-hero" class="flex items-center gap-2 bg-slate-900/50 hover:bg-slate-900/80 backdrop-blur-md border border-white/10 px-4 py-2.5 rounded-xl text-xs sm:text-sm text-slate-300 transition-all">
+          <i class="fa-regular fa-eye-slash"></i>
+          <span>معاينة الخلفية صافية</span>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Floating Restore Hero Button -->
+  <button id="btn-show-hero" class="hidden fixed bottom-5 right-5 z-20 flex items-center gap-2 bg-slate-900/80 hover:bg-slate-800 backdrop-blur-xl border border-white/15 px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-200 shadow-xl transition-all">
+    <i class="fa-regular fa-eye text-purple-400"></i>
+    <span>إظهار الواجهة</span>
+  </button>
+
+  <!-- Floating Studio Control Panel -->
+  <aside id="control-panel" class="fixed top-20 left-4 right-4 sm:right-auto sm:left-6 sm:w-80 md:w-96 max-h-[calc(100vh-105px)] overflow-y-auto z-20 bg-slate-900/75 backdrop-blur-2xl border border-white/15 rounded-3xl p-5 shadow-2xl transition-all duration-300">
+    <div class="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+      <div class="flex items-center gap-2">
+        <i class="fa-solid fa-palette text-purple-400"></i>
+        <h3 class="font-bold text-base">استوديو تخصيص AuraFX</h3>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-play-pause" title="إيقاف / تشغيل الحركة" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center text-xs transition-colors">
+          <i class="fa-solid fa-pause text-emerald-400"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- 1. Visual Presets Selector -->
+    <div class="mb-5">
+      <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2.5">
+        1. نمط الخلفية (10 Preset Modes)
+      </label>
+      <div class="grid grid-cols-2 gap-2" id="preset-buttons">
+        <button data-preset="constellation" class="preset-btn active flex items-center gap-2 p-2.5 rounded-xl border border-purple-500 bg-purple-500/20 text-white text-xs font-bold transition-all text-right">
+          <i class="fa-solid fa-diagram-project text-purple-400"></i>
+          <span>شبكة الجزيئات</span>
+        </button>
+        <button data-preset="auroraOrbs" class="preset-btn flex items-center gap-2 p-2.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-bold transition-all text-right">
+          <i class="fa-solid fa-circle-nodes text-pink-400"></i>
+          <span>كرات الشفق</span>
+        </button>
+        <button data-preset="cyberWaves" class="preset-btn flex items-center gap-2 p-2.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-bold transition-all text-right">
+          <i class="fa-solid fa-water text-cyan-400"></i>
+          <span>أمواج نيون</span>
+        </button>
+        <button data-preset="starfieldWarp" class="preset-btn flex items-center gap-2 p-2.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-bold transition-all text-right">
+          <i class="fa-solid fa-rocket text-amber-400"></i>
+          <span>نفق النجوم 3D</span>
+        </button>
+        <button data-preset="matrixRain" class="preset-btn flex items-center gap-2 p-2.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-bold transition-all text-right">
+          <i class="fa-solid fa-code text-emerald-400"></i>
+          <span>مطر رقمي</span>
+        </button>
+        <button data-preset="fireflies" class="preset-btn flex items-center gap-2 p-2.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-bold transition-all text-right">
+          <i class="fa-solid fa-fire-flame-curved text-yellow-400"></i>
+          <span>يراعات مضيئة</span>
+        </button>
+        <button data-preset="hexGrid" class="preset-btn flex items-center gap-2 p-2.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-bold transition-all text-right">
+          <i class="fa-solid fa-cubes text-sky-400"></i>
+          <span>شبكة سداسية</span>
+        </button>
+        <button data-preset="geometricBokeh" class="preset-btn flex items-center gap-2 p-2.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-bold transition-all text-right">
+          <i class="fa-solid fa-shapes text-fuchsia-400"></i>
+          <span>أشكال هندسية</span>
+        </button>
+        <button data-preset="pulseRings" class="preset-btn flex items-center gap-2 p-2.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-bold transition-all text-right">
+          <i class="fa-solid fa-bullseye text-rose-400"></i>
+          <span>حلقات الطاقة</span>
+        </button>
+        <button data-preset="dnaHelix" class="preset-btn flex items-center gap-2 p-2.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-bold transition-all text-right">
+          <i class="fa-solid fa-dna text-indigo-400"></i>
+          <span>حلزون رقمي</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. Color Palettes -->
+    <div class="mb-5">
+      <div class="flex items-center justify-between mb-2">
+        <label class="text-xs font-bold text-slate-300 uppercase tracking-wider">
+          2. لوحة الألوان (Color Theme)
+        </label>
+        <span id="theme-name" class="text-[11px] text-purple-300 font-mono">Cyberpunk Neon</span>
+      </div>
+      
+      <div class="grid grid-cols-5 gap-2 mb-3" id="theme-swatches">
+        <button data-theme="cyberpunk" title="Cyberpunk Neon" class="theme-btn ring-2 ring-white rounded-xl p-1.5 bg-slate-800/80 flex justify-center gap-0.5 transition-all">
+          <span class="w-3 h-3 rounded-full bg-[#6366f1]"></span>
+          <span class="w-3 h-3 rounded-full bg-[#ec4899]"></span>
+          <span class="w-3 h-3 rounded-full bg-[#06b6d4]"></span>
+        </button>
+        <button data-theme="ocean" title="Ocean Breeze" class="theme-btn rounded-xl p-1.5 bg-slate-800/80 flex justify-center gap-0.5 opacity-75 hover:opacity-100 transition-all">
+          <span class="w-3 h-3 rounded-full bg-[#0ea5e9]"></span>
+          <span class="w-3 h-3 rounded-full bg-[#2dd4bf]"></span>
+          <span class="w-3 h-3 rounded-full bg-[#3b82f6]"></span>
+        </button>
+        <button data-theme="sunset" title="Sunset Gold" class="theme-btn rounded-xl p-1.5 bg-slate-800/80 flex justify-center gap-0.5 opacity-75 hover:opacity-100 transition-all">
+          <span class="w-3 h-3 rounded-full bg-[#f97316]"></span>
+          <span class="w-3 h-3 rounded-full bg-[#e11d48]"></span>
+          <span class="w-3 h-3 rounded-full bg-[#eab308]"></span>
+        </button>
+        <button data-theme="emerald" title="Emerald Matrix" class="theme-btn rounded-xl p-1.5 bg-slate-800/80 flex justify-center gap-0.5 opacity-75 hover:opacity-100 transition-all">
+          <span class="w-3 h-3 rounded-full bg-[#10b981]"></span>
+          <span class="w-3 h-3 rounded-full bg-[#84cc16]"></span>
+          <span class="w-3 h-3 rounded-full bg-[#059669]"></span>
+        </button>
+        <button data-theme="royal" title="Royal Violet" class="theme-btn rounded-xl p-1.5 bg-slate-800/80 flex justify-center gap-0.5 opacity-75 hover:opacity-100 transition-all">
+          <span class="w-3 h-3 rounded-full bg-[#8b5cf6]"></span>
+          <span class="w-3 h-3 rounded-full bg-[#d946ef]"></span>
+          <span class="w-3 h-3 rounded-full bg-[#f43f5e]"></span>
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 bg-white/5 p-2.5 rounded-xl border border-white/10">
+        <span class="text-xs text-slate-300">تخصيص الألوان:</span>
+        <div class="flex items-center gap-2">
+          <input type="color" id="color-1" value="#6366f1" class="w-7 h-7 rounded-lg cursor-pointer bg-transparent border-0" title="اللون الأساسي" />
+          <input type="color" id="color-2" value="#ec4899" class="w-7 h-7 rounded-lg cursor-pointer bg-transparent border-0" title="اللون الثانوي" />
+          <input type="color" id="color-3" value="#06b6d4" class="w-7 h-7 rounded-lg cursor-pointer bg-transparent border-0" title="لون الإضاءة" />
+          <div class="h-4 w-[1px] bg-white/15 mx-0.5"></div>
+          <input type="color" id="bg-color" value="#020617" class="w-7 h-7 rounded-lg cursor-pointer bg-transparent border-0" title="لون الخلفية" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Physics & Visual Sliders -->
+    <div class="space-y-4 mb-5">
+      <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider">
+        3. الخصائص الفيزيائية والبصرية
+      </label>
+
+      <div>
+        <div class="flex justify-between text-xs mb-1">
+          <span class="text-slate-300">كثافة العناصر (Count)</span>
+          <span id="val-count" class="font-mono text-purple-300">75</span>
+        </div>
+        <input type="range" id="input-count" min="10" max="180" value="75" class="w-full" />
+      </div>
+
+      <div>
+        <div class="flex justify-between text-xs mb-1">
+          <span class="text-slate-300">سرعة الحركة (Speed)</span>
+          <span id="val-speed" class="font-mono text-purple-300">1.2x</span>
+        </div>
+        <input type="range" id="input-speed" min="0.1" max="4.0" step="0.1" value="1.2" class="w-full" />
+      </div>
+
+      <div>
+        <div class="flex justify-between text-xs mb-1">
+          <span class="text-slate-300">قوة التوهج (Glow Intensity)</span>
+          <span id="val-glow" class="font-mono text-purple-300">15</span>
+        </div>
+        <input type="range" id="input-glow" min="0" max="40" value="15" class="w-full" />
+      </div>
+
+      <div id="connect-control-group">
+        <div class="flex justify-between text-xs mb-1">
+          <span class="text-slate-300">مسافة الترابط (Connect Distance)</span>
+          <span id="val-distance" class="font-mono text-purple-300">130px</span>
+        </div>
+        <input type="range" id="input-distance" min="50" max="250" value="130" class="w-full" />
+      </div>
+    </div>
+
+    <!-- 4. Mouse Interaction Mode -->
+    <div>
+      <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
+        4. التفاعل مع الفأرة (Mouse Interaction)
+      </label>
+      <div class="grid grid-cols-4 gap-1.5 bg-slate-950/60 p-1.5 rounded-xl border border-white/10" id="interaction-buttons">
+        <button data-mode="connect" class="inter-btn active py-1.5 px-2 rounded-lg bg-purple-600 text-white text-[11px] font-bold transition-all">
+          ربط
+        </button>
+        <button data-mode="repel" class="inter-btn py-1.5 px-2 rounded-lg text-slate-400 hover:text-white text-[11px] font-bold transition-all">
+          تنافر
+        </button>
+        <button data-mode="attract" class="inter-btn py-1.5 px-2 rounded-lg text-slate-400 hover:text-white text-[11px] font-bold transition-all">
+          تجاذب
+        </button>
+        <button data-mode="none" class="inter-btn py-1.5 px-2 rounded-lg text-slate-400 hover:text-white text-[11px] font-bold transition-all">
+          إيقاف
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Code Export & Library Download Modal -->
+  <div id="code-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+    <div class="bg-slate-900 border border-white/15 rounded-3xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-fadeIn">
+      
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-slate-900/90">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-purple-400">
+            <i class="fa-solid fa-file-code"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-lg text-white">تصدير مكتبة AuraFX وإعداداتك الحالية</h3>
+            <p class="text-xs text-slate-400">يمكنك تحميل ملف المكتبة المستقل أو نسخ كود التشغيل مباشرة</p>
+          </div>
+        </div>
+        <button id="btn-close-modal" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-rose-500/20 hover:text-rose-400 flex items-center justify-center transition-colors">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Modal Tabs -->
+      <div class="flex items-center gap-2 px-6 pt-3 border-b border-white/10 bg-slate-950/40">
+        <button id="tab-usage" class="modal-tab active px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-purple-500 text-purple-300 transition-all">
+          1. كود التشغيل (Initialization)
+        </button>
+        <button id="tab-source" class="modal-tab px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition-all">
+          2. كود المكتبة الكامل (aurafx.js)
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 overflow-y-auto flex-1 space-y-4">
+        <!-- Usage Tab Content -->
+        <div id="content-usage" class="space-y-4">
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            أضف عنصر <code class="text-purple-300 bg-white/5 px-1.5 py-0.5 rounded font-mono">&lt;div id="my-background"&gt;&lt;/div&gt;</code> في صفحتك، وقم بتضمين ملف <code class="text-emerald-300 bg-white/5 px-1.5 py-0.5 rounded font-mono">aurafx.js</code> ثم شغّل المكتبة بالإعدادات التي صممتها الآن:
+          </p>
+          <div class="relative group">
+            <pre dir="ltr" class="bg-slate-950 border border-white/10 rounded-2xl p-4 text-xs sm:text-sm font-mono text-indigo-200 overflow-x-auto leading-relaxed"><code id="snippet-code"></code></pre>
+            <button id="btn-copy-snippet" class="absolute top-3 right-3 flex items-center gap-1.5 bg-purple-600 hover:bg-purple-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-lg transition-all">
+              <i class="fa-regular fa-copy"></i>
+              <span>نسخ الكود</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Full Library Source Tab Content -->
+        <div id="content-source" class="hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs sm:text-sm text-slate-300">
+              مكتبة مفتوحة المصدر بالكامل ومتاحة للجميع للاستخدام :
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btn-copy-library" class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-all">
+                <i class="fa-regular fa-copy"></i>
+                <span>نسخ الكود</span>
+              </button>
+              <button id="btn-download-library" class="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-1.5 rounded-lg text-xs font-bold shadow-lg shadow-indigo-600/25 transition-all">
+                <i class="fa-solid fa-download"></i>
+                <span>تحميل aurafx.js</span>
+              </button>
+            </div>
+          </div>
+          <pre dir="ltr" class="bg-slate-950 border border-white/10 rounded-2xl p-4 text-xs font-mono text-emerald-200/90 max-h-64 overflow-auto leading-relaxed"><code id="library-source-code"></code></pre>
+        </div>
+      </div>
+
+      <!-- Toast Feedback -->
+      <div id="copy-toast" class="hidden bg-emerald-500/20 border-t border-emerald-500/30 px-6 py-2.5 text-center text-xs font-bold text-emerald-300">
+        <i class="fa-solid fa-circle-check ml-1"></i> تم النسخ إلى الحافظة بنجاح!
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CORE LIBRARY ENGINE: AuraFX (Open Source without Domain Lock)         -->
+  <!-- ===================================================================== -->
+  <script id="aurafx-engine-script">
+    /**
+     * AuraFX - High-Performance Animated Background Library
+     * Version: 1.0.0
+     * Author: AuraFX Studio
+     * License: MIT
+     */
+    class AuraFX {
+      constructor(selector, options = {}) {
+        this.container = typeof selector === 'string' ? document.querySelector(selector) : selector;
+        if (!this.container) {
+          throw new Error(`AuraFX: Container "${selector}" not found.`);
+        }
+
+        // Merge user options with intelligent defaults
+        this.options = {
+          preset: options.preset || 'constellation',
+          colors: options.colors || ['#6366f1', '#ec4899', '#06b6d4'],
+          backgroundColor: options.backgroundColor || '#020617',
+          count: options.count !== undefined ? options.count : 75,
+          speed: options.speed !== undefined ? options.speed : 1.2,
+          glowIntensity: options.glowIntensity !== undefined ? options.glowIntensity : 15,
+          connectDistance: options.connectDistance !== undefined ? options.connectDistance : 130,
+          mouseInteraction: options.mouseInteraction || 'connect',
+          mouseRadius: options.mouseRadius || 160,
+        };
+
+        // Internal state
+        this.canvas = document.createElement('canvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.elements = [];
+        this.animationFrameId = null;
+        this.isPaused = false;
+        this.tick = 0;
+        this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        // Pointer tracking
+        this.mouse = {
+          x: null,
+          y: null,
+          targetX: null,
+          targetY: null,
+          active: false,
+        };
+
+        this._init();
+      }
+
+      _init() {
+        const computedStyle = window.getComputedStyle(this.container);
+        if (computedStyle.position === 'static') {
+          this.container.style.position = 'relative';
+        }
+        this.canvas.style.display = 'block';
+        this.canvas.style.width = '100%';
+        this.canvas.style.height = '100%';
+        this.container.appendChild(this.canvas);
+
+        this._bindEvents();
+        this.resize();
+        this._buildScene();
+        this._loop();
+      }
+
+      _bindEvents() {
+        this._onResize = () => {
+          this.resize();
+          if (['cyberWaves', 'matrixRain', 'hexGrid', 'dnaHelix'].includes(this.options.preset)) {
+            this._buildScene();
+          }
+        };
+
+        this._onPointerMove = (e) => {
+          const rect = this.canvas.getBoundingClientRect();
+          const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+          const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+          this.mouse.targetX = clientX - rect.left;
+          this.mouse.targetY = clientY - rect.top;
+          this.mouse.active = true;
+        };
+
+        this._onPointerLeave = () => {
+          this.mouse.active = false;
+          this.mouse.targetX = null;
+          this.mouse.targetY = null;
+        };
+
+        window.addEventListener('resize', this._onResize);
+        window.addEventListener('mousemove', this._onPointerMove, { passive: true });
+        window.addEventListener('touchmove', this._onPointerMove, { passive: true });
+        window.addEventListener('mouseleave', this._onPointerLeave);
+        window.addEventListener('touchend', this._onPointerLeave);
+      }
+
+      resize() {
+        const rect = this.container.getBoundingClientRect();
+        this.width = rect.width || window.innerWidth;
+        this.height = rect.height || window.innerHeight;
+        this.canvas.width = this.width * this.dpr;
+        this.canvas.height = this.height * this.dpr;
+        this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      }
+
+      _randomColor() {
+        const palette = this.options.colors;
+        return palette[Math.floor(Math.random() * palette.length)];
+      }
+
+      _hexToRgba(hex, alpha = 1) {
+        let clean = hex.replace('#', '');
+        if (clean.length === 3) {
+          clean = clean.split('').map((c) => c + c).join('');
+        }
+        const num = parseInt(clean, 16);
+        const r = (num >> 16) & 255;
+        const g = (num >> 8) & 255;
+        const b = num & 255;
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+
+      _buildScene() {
+        this.elements = [];
+        const { preset, count } = this.options;
+
+        if (preset === 'constellation') {
+          for (let i = 0; i < count; i++) {
+            this.elements.push({
+              x: Math.random() * this.width,
+              y: Math.random() * this.height,
+              vx: (Math.random() - 0.5) * 1.4,
+              vy: (Math.random() - 0.5) * 1.4,
+              baseRadius: Math.random() * 2.5 + 1.5,
+              pulseOffset: Math.random() * Math.PI * 2,
+              color: this._randomColor(),
+            });
+          }
+        } else if (preset === 'auroraOrbs') {
+          const orbCount = Math.max(5, Math.min(24, Math.floor(count / 5)));
+          for (let i = 0; i < orbCount; i++) {
+            this.elements.push({
+              x: Math.random() * this.width,
+              y: Math.random() * this.height,
+              vx: (Math.random() - 0.5) * 0.9,
+              vy: (Math.random() - 0.5) * 0.9,
+              radius: Math.random() * 140 + 90,
+              color: this._randomColor(),
+              phase: Math.random() * Math.PI * 2,
+            });
+          }
+        } else if (preset === 'cyberWaves') {
+          const waveCount = Math.max(3, Math.min(14, Math.floor(count / 12)));
+          for (let i = 0; i < waveCount; i++) {
+            this.elements.push({
+              amplitude: 35 + i * 14,
+              frequency: 0.004 + i * 0.0012,
+              phase: (i * Math.PI) / 3,
+              speedFactor: 0.015 + i * 0.004,
+              yOffset: this.height * 0.5 + (i - waveCount / 2) * 22,
+              color: this.options.colors[i % this.options.colors.length],
+              lineWidth: Math.max(1.5, 3.5 - i * 0.2),
+            });
+          }
+        } else if (preset === 'starfieldWarp') {
+          const starCount = Math.max(50, count * 2);
+          for (let i = 0; i < starCount; i++) {
+            this.elements.push({
+              x: (Math.random() - 0.5) * this.width * 2,
+              y: (Math.random() - 0.5) * this.height * 2,
+              z: Math.random() * this.width,
+              pz: 0,
+              color: this._randomColor(),
+            });
+          }
+        } else if (preset === 'matrixRain') {
+          const fontSize = 16;
+          const cols = Math.ceil(this.width / fontSize);
+          const chars = '01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
+          for (let i = 0; i < cols; i++) {
+            this.elements.push({
+              x: i * fontSize,
+              y: Math.random() * -this.height,
+              speed: Math.random() * 4 + 2,
+              fontSize,
+              length: Math.floor(Math.random() * 14 + 8),
+              chars: Array.from({ length: 24 }, () => chars[Math.floor(Math.random() * chars.length)]),
+              color: this._randomColor(),
+            });
+          }
+        } else if (preset === 'fireflies') {
+          const flyCount = Math.max(20, Math.floor(count * 0.9));
+          for (let i = 0; i < flyCount; i++) {
+            this.elements.push({
+              x: Math.random() * this.width,
+              y: Math.random() * this.height,
+              angle: Math.random() * Math.PI * 2,
+              turnSpeed: (Math.random() - 0.5) * 0.06,
+              baseSpeed: Math.random() * 0.8 + 0.4,
+              radius: Math.random() * 3 + 1.5,
+              pulsePhase: Math.random() * Math.PI * 2,
+              pulseRate: Math.random() * 0.04 + 0.02,
+              color: this._randomColor(),
+            });
+          }
+        } else if (preset === 'hexGrid') {
+          const hexRadius = Math.max(24, 52 - Math.floor(count / 6));
+          const hexWidth = Math.sqrt(3) * hexRadius;
+          const hexHeight = 1.5 * hexRadius;
+          const cols = Math.ceil(this.width / hexWidth) + 2;
+          const rows = Math.ceil(this.height / hexHeight) + 2;
+          for (let row = 0; row < rows; row++) {
+            for (let col = 0; col < cols; col++) {
+              const x = col * hexWidth + (row % 2 === 1 ? hexWidth / 2 : 0);
+              const y = row * hexHeight;
+              this.elements.push({
+                x,
+                y,
+                radius: hexRadius - 2,
+                phase: (col * 0.35 + row * 0.35),
+                color: this.options.colors[(col + row) % this.options.colors.length],
+              });
+            }
+          }
+        } else if (preset === 'geometricBokeh') {
+          const shapeCount = Math.max(12, Math.floor(count / 2.2));
+          const types = ['triangle', 'hexagon', 'ring', 'diamond'];
+          for (let i = 0; i < shapeCount; i++) {
+            this.elements.push({
+              x: Math.random() * this.width,
+              y: Math.random() * this.height,
+              vx: (Math.random() - 0.5) * 0.8,
+              vy: (Math.random() - 0.5) * 0.8,
+              size: Math.random() * 26 + 12,
+              rotation: Math.random() * Math.PI * 2,
+              rotSpeed: (Math.random() - 0.5) * 0.025,
+              depth: Math.random() * 0.7 + 0.3,
+              type: types[i % types.length],
+              filled: i % 3 === 0,
+              color: this._randomColor(),
+            });
+          }
+        } else if (preset === 'pulseRings') {
+          const ringCount = Math.max(6, Math.min(25, Math.floor(count / 5)));
+          for (let i = 0; i < ringCount; i++) {
+            this.elements.push({
+              x: Math.random() * this.width,
+              y: Math.random() * this.height,
+              radius: (i / ringCount) * 260,
+              maxRadius: Math.random() * 160 + 180,
+              growth: Math.random() * 1.1 + 0.6,
+              color: this._randomColor(),
+            });
+          }
+        } else if (preset === 'dnaHelix') {
+          const nodes = Math.max(24, Math.min(80, Math.floor(count * 0.7)));
+          for (let i = 0; i < nodes; i++) {
+            this.elements.push({
+              ratio: i / nodes,
+              colorA: this.options.colors[0],
+              colorB: this.options.colors[1 % this.options.colors.length],
+              bridgeColor: this.options.colors[2 % this.options.colors.length],
+            });
+          }
+        }
+      }
+
+      _updateMouseSmoothing() {
+        if (this.mouse.active && this.mouse.targetX !== null) {
+          if (this.mouse.x === null) {
+            this.mouse.x = this.mouse.targetX;
+            this.mouse.y = this.mouse.targetY;
+          } else {
+            this.mouse.x += (this.mouse.targetX - this.mouse.x) * 0.15;
+            this.mouse.y += (this.mouse.targetY - this.mouse.y) * 0.15;
+          }
+        } else {
+          this.mouse.x = null;
+          this.mouse.y = null;
+        }
+      }
+
+      _renderConstellation() {
+        const { speed, glowIntensity, connectDistance, mouseInteraction, mouseRadius } = this.options;
+        const ctx = this.ctx;
+
+        ctx.save();
+        ctx.shadowBlur = glowIntensity;
+
+        for (let i = 0; i < this.elements.length; i++) {
+          const p = this.elements[i];
+
+          p.x += p.vx * speed;
+          p.y += p.vy * speed;
+
+          if (p.x < 0) { p.x = 0; p.vx *= -1; }
+          if (p.x > this.width) { p.x = this.width; p.vx *= -1; }
+          if (p.y < 0) { p.y = 0; p.vy *= -1; }
+          if (p.y > this.height) { p.y = this.height; p.vy *= -1; }
+
+          if (this.mouse.x !== null && mouseInteraction !== 'none') {
+            const dx = this.mouse.x - p.x;
+            const dy = this.mouse.y - p.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist < mouseRadius && dist > 0.1) {
+              const force = (mouseRadius - dist) / mouseRadius;
+              if (mouseInteraction === 'repel') {
+                p.x -= (dx / dist) * force * 4 * speed;
+                p.y -= (dy / dist) * force * 4 * speed;
+              } else if (mouseInteraction === 'attract') {
+                p.x += (dx / dist) * force * 2.5 * speed;
+                p.y += (dy / dist) * force * 2.5 * speed;
+              } else if (mouseInteraction === 'connect') {
+                ctx.beginPath();
+                ctx.strokeStyle = this._hexToRgba(p.color, force * 0.75);
+                ctx.lineWidth = 1.2;
+                ctx.moveTo(p.x, p.y);
+                ctx.lineTo(this.mouse.x, this.mouse.y);
+                ctx.stroke();
+              }
+            }
+          }
+
+          const radius = p.baseRadius + Math.sin(this.tick * 0.05 + p.pulseOffset) * 0.7;
+
+          ctx.beginPath();
+          ctx.shadowColor = p.color;
+          ctx.fillStyle = p.color;
+          ctx.arc(p.x, p.y, Math.max(0.8, radius), 0, Math.PI * 2);
+          ctx.fill();
+
+          for (let j = i + 1; j < this.elements.length; j++) {
+            const p2 = this.elements[j];
+            const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+
+            if (dist < connectDistance) {
+              const alpha = (1 - dist / connectDistance) * 0.6;
+              const grad = ctx.createLinearGradient(p.x, p.y, p2.x, p2.y);
+              grad.addColorStop(0, this._hexToRgba(p.color, alpha));
+              grad.addColorStop(1, this._hexToRgba(p2.color, alpha));
+
+              ctx.beginPath();
+              ctx.shadowBlur = 0;
+              ctx.strokeStyle = grad;
+              ctx.lineWidth = 1;
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(p2.x, p2.y);
+              ctx.stroke();
+              ctx.shadowBlur = glowIntensity;
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      _renderAuroraOrbs() {
+        const { speed, glowIntensity, mouseInteraction } = this.options;
+        const ctx = this.ctx;
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+
+        this.elements.forEach((orb) => {
+          orb.x += orb.vx * speed;
+          orb.y += orb.vy * speed;
+          orb.phase += 0.015 * speed;
+
+          if (orb.x < -orb.radius) orb.x = this.width + orb.radius;
+          if (orb.x > this.width + orb.radius) orb.x = -orb.radius;
+          if (orb.y < -orb.radius) orb.y = this.height + orb.radius;
+          if (orb.y > this.height + orb.radius) orb.y = -orb.radius;
+
+          if (this.mouse.x !== null && mouseInteraction !== 'none') {
+            const dx = this.mouse.x - orb.x;
+            const dy = this.mouse.y - orb.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 300 && dist > 1) {
+              const dir = mouseInteraction === 'repel' ? -1 : 1;
+              orb.x += (dx / dist) * dir * 1.2 * speed;
+              orb.y += (dy / dist) * dir * 1.2 * speed;
+            }
+          }
+
+          const dynamicRadius = orb.radius + Math.sin(orb.phase) * 20 + glowIntensity * 1.5;
+          const gradient = ctx.createRadialGradient(orb.x, orb.y, 0, orb.x, orb.y, dynamicRadius);
+          gradient.addColorStop(0, this._hexToRgba(orb.color, 0.55));
+          gradient.addColorStop(0.5, this._hexToRgba(orb.color, 0.2));
+          gradient.addColorStop(1, this._hexToRgba(orb.color, 0));
+
+          ctx.beginPath();
+          ctx.fillStyle = gradient;
+          ctx.arc(orb.x, orb.y, dynamicRadius, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.restore();
+      }
+
+      _renderCyberWaves() {
+        const { speed, glowIntensity, mouseInteraction } = this.options;
+        const ctx = this.ctx;
+
+        ctx.save();
+        ctx.shadowBlur = glowIntensity;
+
+        const mouseInfluenceY = this.mouse.y !== null && mouseInteraction !== 'none'
+          ? (this.mouse.y - this.height / 2) * (mouseInteraction === 'repel' ? -0.25 : 0.25)
+          : 0;
+
+        this.elements.forEach((wave) => {
+          wave.phase += wave.speedFactor * speed;
+          ctx.beginPath();
+          ctx.shadowColor = wave.color;
+          ctx.strokeStyle = this._hexToRgba(wave.color, 0.85);
+          ctx.lineWidth = wave.lineWidth;
+
+          for (let x = 0; x <= this.width; x += 8) {
+            const distFromCenter = 1 - Math.abs(x - this.width / 2) / (this.width / 2);
+            const y =
+              wave.yOffset +
+              mouseInfluenceY * distFromCenter +
+              Math.sin(x * wave.frequency + wave.phase) * wave.amplitude * distFromCenter +
+              Math.cos(x * wave.frequency * 0.5 - wave.phase * 0.8) * (wave.amplitude * 0.4);
+
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        });
+
+        ctx.restore();
+      }
+
+      _renderStarfieldWarp() {
+        const { speed, glowIntensity, mouseInteraction } = this.options;
+        const ctx = this.ctx;
+
+        const centerX = this.mouse.x !== null && mouseInteraction !== 'none'
+          ? this.width / 2 + (this.mouse.x - this.width / 2) * (mouseInteraction === 'repel' ? -0.35 : 0.35)
+          : this.width / 2;
+        const centerY = this.mouse.y !== null && mouseInteraction !== 'none'
+          ? this.height / 2 + (this.mouse.y - this.height / 2) * (mouseInteraction === 'repel' ? -0.35 : 0.35)
+          : this.height / 2;
+
+        ctx.save();
+        ctx.shadowBlur = glowIntensity * 0.7;
+
+        const warpSpeed = speed * 9;
+
+        this.elements.forEach((star) => {
+          star.pz = star.z;
+          star.z -= warpSpeed;
+
+          if (star.z <= 1) {
+            star.x = (Math.random() - 0.5) * this.width * 2;
+            star.y = (Math.random() - 0.5) * this.height * 2;
+            star.z = this.width;
+            star.pz = star.z;
+          }
+
+          const sx = (star.x / star.z) * (this.width / 2) + centerX;
+          const sy = (star.y / star.z) * (this.height / 2) + centerY;
+          const px = (star.x / star.pz) * (this.width / 2) + centerX;
+          const py = (star.y / star.pz) * (this.height / 2) + centerY;
+
+          const size = Math.max(0.5, (1 - star.z / this.width) * 3.2);
+          const alpha = Math.min(1, (1 - star.z / this.width) * 1.3);
+
+          ctx.beginPath();
+          ctx.shadowColor = star.color;
+          ctx.strokeStyle = this._hexToRgba(star.color, alpha);
+          ctx.lineWidth = size;
+          ctx.lineCap = 'round';
+          ctx.moveTo(px, py);
+          ctx.lineTo(sx, sy);
+          ctx.stroke();
+        });
+
+        ctx.restore();
+      }
+
+      _renderMatrixRain() {
+        const { speed, glowIntensity, mouseInteraction, mouseRadius } = this.options;
+        const ctx = this.ctx;
+
+        ctx.save();
+        ctx.font = 'bold 15px monospace';
+        ctx.textAlign = 'center';
+
+        this.elements.forEach((col) => {
+          col.y += col.speed * speed * 1.6;
+          if (col.y - col.length * col.fontSize > this.height) {
+            col.y = Math.random() * -120;
+            col.color = this._randomColor();
+          }
+
+          if (this.tick % 4 === 0) {
+            const idx = Math.floor(Math.random() * col.chars.length);
+            const pool = '01アイウエオカキクケコサシスセソタチツテトナニヌネノ';
+            col.chars[idx] = pool[Math.floor(Math.random() * pool.length)];
+          }
+
+          for (let i = 0; i < col.length; i++) {
+            const charY = col.y - i * col.fontSize;
+            if (charY < -20 || charY > this.height + 20) continue;
+
+            let charX = col.x + col.fontSize / 2;
+            const alpha = (1 - i / col.length) * 0.9;
+            let isHighlighted = i === 0;
+
+            if (this.mouse.x !== null && mouseInteraction !== 'none') {
+              const dx = charX - this.mouse.x;
+              const dy = charY - this.mouse.y;
+              const dist = Math.hypot(dx, dy);
+              if (dist < mouseRadius && dist > 1) {
+                const force = (mouseRadius - dist) / mouseRadius;
+                if (mouseInteraction === 'repel') charX += (dx / dist) * force * 24;
+                else if (mouseInteraction === 'attract') charX -= (dx / dist) * force * 18;
+                else if (mouseInteraction === 'connect') isHighlighted = true;
+              }
+            }
+
+            ctx.shadowBlur = isHighlighted ? glowIntensity + 6 : 0;
+            ctx.shadowColor = col.color;
+            ctx.fillStyle = isHighlighted ? '#ffffff' : this._hexToRgba(col.color, alpha);
+            ctx.fillText(col.chars[i % col.chars.length], charX, charY);
+          }
+        });
+
+        ctx.restore();
+      }
+
+      _renderFireflies() {
+        const { speed, glowIntensity, mouseInteraction, mouseRadius } = this.options;
+        const ctx = this.ctx;
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        this.elements.forEach((fly) => {
+          fly.angle += fly.turnSpeed * speed + (Math.random() - 0.5) * 0.08;
+          fly.pulsePhase += fly.pulseRate * speed;
+
+          fly.x += Math.cos(fly.angle) * fly.baseSpeed * speed;
+          fly.y += Math.sin(fly.angle) * fly.baseSpeed * speed;
+
+          if (fly.x < -20) fly.x = this.width + 20;
+          if (fly.x > this.width + 20) fly.x = -20;
+          if (fly.y < -20) fly.y = this.height + 20;
+          if (fly.y > this.height + 20) fly.y = -20;
+
+          if (this.mouse.x !== null && mouseInteraction !== 'none') {
+            const dx = this.mouse.x - fly.x;
+            const dy = this.mouse.y - fly.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < mouseRadius * 1.4 && dist > 2) {
+              const factor = (1 - dist / (mouseRadius * 1.4)) * 2.2 * speed;
+              const dir = mouseInteraction === 'repel' ? -1 : 1;
+              fly.x += (dx / dist) * factor * dir;
+              fly.y += (dy / dist) * factor * dir;
+            }
+          }
+
+          const pulse = 0.35 + (Math.sin(fly.pulsePhase) + 1) * 0.325;
+          const haloRadius = fly.radius * 4 + glowIntensity * 0.6;
+
+          const grad = ctx.createRadialGradient(fly.x, fly.y, 0, fly.x, fly.y, haloRadius);
+          grad.addColorStop(0, this._hexToRgba('#ffffff', pulse));
+          grad.addColorStop(0.3, this._hexToRgba(fly.color, pulse * 0.8));
+          grad.addColorStop(1, this._hexToRgba(fly.color, 0));
+
+          ctx.beginPath();
+          ctx.fillStyle = grad;
+          ctx.arc(fly.x, fly.y, haloRadius, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.restore();
+      }
+
+      _renderHexGrid() {
+        const { speed, glowIntensity, mouseInteraction, mouseRadius } = this.options;
+        const ctx = this.ctx;
+
+        ctx.save();
+
+        this.elements.forEach((hex) => {
+          const wave = (Math.sin(this.tick * 0.03 * speed + hex.phase) + 1) * 0.5;
+          let hoverBoost = 0;
+
+          if (this.mouse.x !== null && mouseInteraction !== 'none') {
+            const dist = Math.hypot(this.mouse.x - hex.x, this.mouse.y - hex.y);
+            if (dist < mouseRadius * 1.3) {
+              hoverBoost = (1 - dist / (mouseRadius * 1.3));
+              if (mouseInteraction === 'repel') hoverBoost = -hoverBoost * 0.3;
+            }
+          }
+
+          const intensity = Math.max(0.06, Math.min(1, wave * 0.25 + hoverBoost * 0.85));
+
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const angle = (Math.PI / 3) * i - Math.PI / 6;
+            const px = hex.x + hex.radius * Math.cos(angle);
+            const py = hex.y + hex.radius * Math.sin(angle);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+
+          ctx.shadowBlur = hoverBoost > 0.2 ? glowIntensity : 0;
+          ctx.shadowColor = hex.color;
+          ctx.strokeStyle = this._hexToRgba(hex.color, intensity);
+          ctx.lineWidth = hoverBoost > 0.2 ? 1.8 : 1;
+          ctx.stroke();
+
+          if (hoverBoost > 0.15) {
+            ctx.fillStyle = this._hexToRgba(hex.color, hoverBoost * 0.22);
+            ctx.fill();
+          }
+        });
+
+        ctx.restore();
+      }
+
+      _renderGeometricBokeh() {
+        const { speed, glowIntensity, mouseInteraction } = this.options;
+        const ctx = this.ctx;
+
+        ctx.save();
+        ctx.shadowBlur = glowIntensity;
+
+        const offsetX = this.mouse.x !== null && mouseInteraction !== 'none'
+          ? (this.mouse.x - this.width / 2) * (mouseInteraction === 'repel' ? -0.06 : 0.06)
+          : 0;
+        const offsetY = this.mouse.y !== null && mouseInteraction !== 'none'
+          ? (this.mouse.y - this.height / 2) * (mouseInteraction === 'repel' ? -0.06 : 0.06)
+          : 0;
+
+        this.elements.forEach((shape) => {
+          shape.x += shape.vx * speed;
+          shape.y += shape.vy * speed;
+          shape.rotation += shape.rotSpeed * speed;
+
+          if (shape.x < -50) shape.x = this.width + 50;
+          if (shape.x > this.width + 50) shape.x = -50;
+          if (shape.y < -50) shape.y = this.height + 50;
+          if (shape.y > this.height + 50) shape.y = -50;
+
+          const drawX = shape.x + offsetX * shape.depth * 3;
+          const drawY = shape.y + offsetY * shape.depth * 3;
+
+          ctx.save();
+          ctx.translate(drawX, drawY);
+          ctx.rotate(shape.rotation);
+          ctx.shadowColor = shape.color;
+          ctx.strokeStyle = this._hexToRgba(shape.color, 0.7);
+          ctx.fillStyle = this._hexToRgba(shape.color, 0.14);
+          ctx.lineWidth = 1.8;
+
+          ctx.beginPath();
+          if (shape.type === 'ring') {
+            ctx.arc(0, 0, shape.size * 0.7, 0, Math.PI * 2);
+          } else {
+            const sides = shape.type === 'triangle' ? 3 : shape.type === 'diamond' ? 4 : 6;
+            for (let i = 0; i < sides; i++) {
+              const a = (Math.PI * 2 * i) / sides;
+              const px = Math.cos(a) * shape.size;
+              const py = Math.sin(a) * shape.size;
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+          }
+
+          if (shape.filled && shape.type !== 'ring') ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        ctx.restore();
+      }
+
+      _renderPulseRings() {
+        const { speed, glowIntensity, mouseInteraction } = this.options;
+        const ctx = this.ctx;
+
+        ctx.save();
+        ctx.shadowBlur = glowIntensity;
+
+        this.elements.forEach((ring) => {
+          ring.radius += ring.growth * speed * 1.4;
+          if (ring.radius >= ring.maxRadius) {
+            ring.radius = 0;
+            if (this.mouse.x !== null && mouseInteraction !== 'none' && Math.random() > 0.35) {
+              ring.x = this.mouse.x + (Math.random() - 0.5) * 60;
+              ring.y = this.mouse.y + (Math.random() - 0.5) * 60;
+            } else {
+              ring.x = Math.random() * this.width;
+              ring.y = Math.random() * this.height;
+            }
+            ring.color = this._randomColor();
+          }
+
+          const alpha = (1 - ring.radius / ring.maxRadius) * 0.75;
+          ctx.beginPath();
+          ctx.shadowColor = ring.color;
+          ctx.strokeStyle = this._hexToRgba(ring.color, alpha);
+          ctx.lineWidth = Math.max(0.8, (1 - ring.radius / ring.maxRadius) * 3);
+          ctx.arc(ring.x, ring.y, ring.radius, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+
+        ctx.restore();
+      }
+
+      _renderDnaHelix() {
+        const { speed, glowIntensity, mouseInteraction } = this.options;
+        const ctx = this.ctx;
+
+        ctx.save();
+        ctx.shadowBlur = glowIntensity;
+
+        const baseAmplitude = Math.min(this.height * 0.24, 135);
+        const mouseShift = this.mouse.y !== null && mouseInteraction !== 'none'
+          ? (this.mouse.y - this.height / 2) * (mouseInteraction === 'repel' ? -0.25 : 0.25)
+          : 0;
+        const phaseShift = this.mouse.x !== null && mouseInteraction !== 'none'
+          ? (this.mouse.x / this.width) * Math.PI * 2
+          : 0;
+
+        this.elements.forEach((node) => {
+          const x = this.width * 0.08 + node.ratio * (this.width * 0.84);
+          const angle = node.ratio * Math.PI * 4 + this.tick * 0.03 * speed + phaseShift;
+
+          const y1 = this.height / 2 + mouseShift + Math.sin(angle) * baseAmplitude;
+          const y2 = this.height / 2 + mouseShift + Math.sin(angle + Math.PI) * baseAmplitude;
+
+          const z1 = Math.cos(angle);
+          const z2 = Math.cos(angle + Math.PI);
+
+          ctx.beginPath();
+          ctx.strokeStyle = this._hexToRgba(node.bridgeColor, 0.28);
+          ctx.lineWidth = 1.2;
+          ctx.moveTo(x, y1);
+          ctx.lineTo(x, y2);
+          ctx.stroke();
+
+          const r1 = Math.max(2, (z1 + 1.6) * 2.6);
+          ctx.beginPath();
+          ctx.shadowColor = node.colorA;
+          ctx.fillStyle = this._hexToRgba(node.colorA, 0.45 + (z1 + 1) * 0.27);
+          ctx.arc(x, y1, r1, 0, Math.PI * 2);
+          ctx.fill();
+
+          const r2 = Math.max(2, (z2 + 1.6) * 2.6);
+          ctx.beginPath();
+          ctx.shadowColor = node.colorB;
+          ctx.fillStyle = this._hexToRgba(node.colorB, 0.45 + (z2 + 1) * 0.27);
+          ctx.arc(x, y2, r2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.restore();
+      }
+
+      _loop() {
+        if (this.isPaused) return;
+
+        this.tick++;
+        this._updateMouseSmoothing();
+
+        this.ctx.fillStyle = this.options.backgroundColor;
+        this.ctx.fillRect(0, 0, this.width, this.height);
+
+        switch (this.options.preset) {
+          case 'auroraOrbs':
+            this._renderAuroraOrbs();
+            break;
+          case 'cyberWaves':
+            this._renderCyberWaves();
+            break;
+          case 'starfieldWarp':
+            this._renderStarfieldWarp();
+            break;
+          case 'matrixRain':
+            this._renderMatrixRain();
+            break;
+          case 'fireflies':
+            this._renderFireflies();
+            break;
+          case 'hexGrid':
+            this._renderHexGrid();
+            break;
+          case 'geometricBokeh':
+            this._renderGeometricBokeh();
+            break;
+          case 'pulseRings':
+            this._renderPulseRings();
+            break;
+          case 'dnaHelix':
+            this._renderDnaHelix();
+            break;
+          case 'constellation':
+          default:
+            this._renderConstellation();
+            break;
+        }
+
+        this.animationFrameId = requestAnimationFrame(() => this._loop());
+      }
+
+      setPreset(presetName) {
+        this.options.preset = presetName;
+        this._buildScene();
+      }
+
+      updateOptions(newOptions = {}) {
+        const needsRebuild =
+          newOptions.preset !== undefined ||
+          newOptions.count !== undefined ||
+          newOptions.colors !== undefined;
+
+        Object.assign(this.options, newOptions);
+
+        if (needsRebuild) {
+          this._buildScene();
+        }
+      }
+
+      pause() {
+        this.isPaused = true;
+        if (this.animationFrameId) {
+          cancelAnimationFrame(this.animationFrameId);
+          this.animationFrameId = null;
+        }
+      }
+
+      resume() {
+        if (!this.isPaused) return;
+        this.isPaused = false;
+        this._loop();
+      }
+
+      destroy() {
+        this.pause();
+        window.removeEventListener('resize', this._onResize);
+        window.removeEventListener('mousemove', this._onPointerMove);
+        window.removeEventListener('touchmove', this._onPointerMove);
+        window.removeEventListener('mouseleave', this._onPointerLeave);
+        window.removeEventListener('touchend', this._onPointerLeave);
+        if (this.canvas && this.canvas.parentNode) {
+          this.canvas.parentNode.removeChild(this.canvas);
+        }
+      }
+    }
+  </script>
+
+  <!-- ===================================================================== -->
+  <!-- STUDIO PLAYGROUND UI CONTROLLER                                       -->
+  <!-- ===================================================================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const THEMES = {
+        cyberpunk: { name: 'Cyberpunk Neon', colors: ['#6366f1', '#ec4899', '#06b6d4'], bg: '#020617' },
+        ocean: { name: 'Ocean Breeze', colors: ['#0ea5e9', '#2dd4bf', '#3b82f6'], bg: '#041221' },
+        sunset: { name: 'Sunset Gold', colors: ['#f97316', '#e11d48', '#eab308'], bg: '#130714' },
+        emerald: { name: 'Emerald Matrix', colors: ['#10b981', '#84cc16', '#059669'], bg: '#02140e' },
+        royal: { name: 'Royal Violet', colors: ['#8b5cf6', '#d946ef', '#f43f5e'], bg: '#0d061c' },
+      };
+
+      const aura = new AuraFX('#aurafx-stage', {
+        preset: 'constellation',
+        colors: THEMES.cyberpunk.colors,
+        backgroundColor: THEMES.cyberpunk.bg,
+        count: 75,
+        speed: 1.2,
+        glowIntensity: 15,
+        connectDistance: 130,
+        mouseInteraction: 'connect',
+      });
+
+      const controlPanel = document.getElementById('control-panel');
+      const btnTogglePanel = document.getElementById('btn-toggle-panel');
+      const togglePanelText = document.getElementById('toggle-panel-text');
+      const heroOverlay = document.getElementById('hero-overlay');
+      const btnToggleHero = document.getElementById('btn-toggle-hero');
+      const btnShowHero = document.getElementById('btn-show-hero');
+      const btnPlayPause = document.getElementById('btn-play-pause');
+      const btnRandomize = document.getElementById('btn-randomize');
+
+      const presetButtons = document.querySelectorAll('.preset-btn');
+      const themeButtons = document.querySelectorAll('.theme-btn');
+      const themeNameLabel = document.getElementById('theme-name');
+      const color1Input = document.getElementById('color-1');
+      const color2Input = document.getElementById('color-2');
+      const color3Input = document.getElementById('color-3');
+      const bgColorInput = document.getElementById('bg-color');
+
+      const inputCount = document.getElementById('input-count');
+      const inputSpeed = document.getElementById('input-speed');
+      const inputGlow = document.getElementById('input-glow');
+      const inputDistance = document.getElementById('input-distance');
+      const connectControlGroup = document.getElementById('connect-control-group');
+
+      const valCount = document.getElementById('val-count');
+      const valSpeed = document.getElementById('val-speed');
+      const valGlow = document.getElementById('val-glow');
+      const valDistance = document.getElementById('val-distance');
+
+      const interButtons = document.querySelectorAll('.inter-btn');
+
+      const codeModal = document.getElementById('code-modal');
+      const btnOpenCode = document.getElementById('btn-open-code');
+      const btnCloseModal = document.getElementById('btn-close-modal');
+      const tabUsage = document.getElementById('tab-usage');
+      const tabSource = document.getElementById('tab-source');
+      const contentUsage = document.getElementById('content-usage');
+      const contentSource = document.getElementById('content-source');
+      const snippetCode = document.getElementById('snippet-code');
+      const librarySourceCode = document.getElementById('library-source-code');
+      const btnCopySnippet = document.getElementById('btn-copy-snippet');
+      const btnCopyLibrary = document.getElementById('btn-copy-library');
+      const btnDownloadLibrary = document.getElementById('btn-download-library');
+      const copyToast = document.getElementById('copy-toast');
+
+      const rawLibraryCode = document.getElementById('aurafx-engine-script').textContent.trim();
+      librarySourceCode.textContent = rawLibraryCode;
+
+      function copyTextToClipboard(text) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          copyToast.classList.remove('hidden');
+          setTimeout(() => copyToast.classList.add('hidden'), 2500);
+        } catch (err) {
+          console.error('Failed to copy:', err);
+        }
+        document.body.removeChild(textarea);
+      }
+
+      function updateCodeSnippet() {
+        const opts = aura.options;
+        const snippet = `<!-- 1. أضف حاوية الخلفية في ملف HTML -->
+<div id="hero-bg" style="width: 100%; height: 100vh;"></div>
+
+<!-- 2. استدعِ مكتبة AuraFX -->
+<script src="aurafx.js"><\/script>
+
+<!-- 3. شغّل الخلفية بإعداداتك المخصصة -->
+<script>
+  const bg = new AuraFX('#hero-bg', {
+    preset: '${opts.preset}',
+    colors: ${JSON.stringify(opts.colors)},
+    backgroundColor: '${opts.backgroundColor}',
+    count: ${opts.count},
+    speed: ${opts.speed},
+    glowIntensity: ${opts.glowIntensity},
+    connectDistance: ${opts.connectDistance},
+    mouseInteraction: '${opts.mouseInteraction}'
+  });
+<\/script>`;
+        snippetCode.textContent = snippet;
+      }
+
+      let panelVisible = true;
+      btnTogglePanel.addEventListener('click', () => {
+        panelVisible = !panelVisible;
+        if (panelVisible) {
+          controlPanel.classList.remove('opacity-0', 'pointer-events-none', '-translate-x-6');
+          togglePanelText.textContent = 'إخفاء التحكم';
+        } else {
+          controlPanel.classList.add('opacity-0', 'pointer-events-none', '-translate-x-6');
+          togglePanelText.textContent = 'إظهار التحكم';
+        }
+      });
+
+      btnToggleHero.addEventListener('click', () => {
+        heroOverlay.classList.add('opacity-0', 'pointer-events-none');
+        btnShowHero.classList.remove('hidden');
+      });
+      btnShowHero.addEventListener('click', () => {
+        heroOverlay.classList.remove('opacity-0', 'pointer-events-none');
+        btnShowHero.classList.add('hidden');
+      });
+
+      btnPlayPause.addEventListener('click', () => {
+        if (aura.isPaused) {
+          aura.resume();
+          btnPlayPause.innerHTML = '<i class="fa-solid fa-pause text-emerald-400"></i>';
+        } else {
+          aura.pause();
+          btnPlayPause.innerHTML = '<i class="fa-solid fa-play text-amber-400"></i>';
+        }
+      });
+
+      presetButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          presetButtons.forEach((b) => {
+            b.classList.remove('active', 'border-purple-500', 'bg-purple-500/20', 'text-white');
+            b.classList.add('border-white/10', 'bg-white/5', 'text-slate-300');
+          });
+          btn.classList.add('active', 'border-purple-500', 'bg-purple-500/20', 'text-white');
+          btn.classList.remove('border-white/10', 'bg-white/5', 'text-slate-300');
+
+          const selectedPreset = btn.dataset.preset;
+          aura.setPreset(selectedPreset);
+          connectControlGroup.style.opacity = selectedPreset === 'constellation' ? '1' : '0.45';
+        });
+      });
+
+      themeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          themeButtons.forEach((b) => b.classList.remove('ring-2', 'ring-white', 'opacity-100'));
+          btn.classList.add('ring-2', 'ring-white', 'opacity-100');
+
+          const themeKey = btn.dataset.theme;
+          const theme = THEMES[themeKey];
+          themeNameLabel.textContent = theme.name;
+
+          color1Input.value = theme.colors[0];
+          color2Input.value = theme.colors[1];
+          color3Input.value = theme.colors[2];
+          bgColorInput.value = theme.bg;
+
+          aura.updateOptions({
+            colors: [...theme.colors],
+            backgroundColor: theme.bg,
+          });
+        });
+      });
+
+      function syncCustomColors() {
+        themeNameLabel.textContent = 'Custom Palette';
+        themeButtons.forEach((b) => b.classList.remove('ring-2', 'ring-white'));
+        aura.updateOptions({
+          colors: [color1Input.value, color2Input.value, color3Input.value],
+          backgroundColor: bgColorInput.value,
+        });
+      }
+      [color1Input, color2Input, color3Input, bgColorInput].forEach((picker) => {
+        picker.addEventListener('input', syncCustomColors);
+      });
+
+      inputCount.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        valCount.textContent = val;
+        aura.updateOptions({ count: val });
+      });
+
+      inputSpeed.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        valSpeed.textContent = `${val.toFixed(1)}x`;
+        aura.updateOptions({ speed: val });
+      });
+
+      inputGlow.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        valGlow.textContent = val;
+        aura.updateOptions({ glowIntensity: val });
+      });
+
+      inputDistance.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        valDistance.textContent = `${val}px`;
+        aura.updateOptions({ connectDistance: val });
+      });
+
+      interButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          interButtons.forEach((b) => {
+            b.classList.remove('active', 'bg-purple-600', 'text-white');
+            b.classList.add('text-slate-400');
+          });
+          btn.classList.add('active', 'bg-purple-600', 'text-white');
+          btn.classList.remove('text-slate-400');
+
+          aura.updateOptions({ mouseInteraction: btn.dataset.mode });
+        });
+      });
+
+      btnRandomize.addEventListener('click', () => {
+        const presets = [
+          'constellation', 'auroraOrbs', 'cyberWaves', 'starfieldWarp',
+          'matrixRain', 'fireflies', 'hexGrid', 'geometricBokeh', 'pulseRings', 'dnaHelix'
+        ];
+        const themeKeys = Object.keys(THEMES);
+        const randomPreset = presets[Math.floor(Math.random() * presets.length)];
+        const randomThemeKey = themeKeys[Math.floor(Math.random() * themeKeys.length)];
+
+        document.querySelector(`.preset-btn[data-preset="${randomPreset}"]`).click();
+        document.querySelector(`.theme-btn[data-theme="${randomThemeKey}"]`).click();
+
+        const randomSpeed = (Math.random() * 2.2 + 0.6).toFixed(1);
+        inputSpeed.value = randomSpeed;
+        valSpeed.textContent = `${randomSpeed}x`;
+        aura.updateOptions({ speed: parseFloat(randomSpeed) });
+      });
+
+      btnOpenCode.addEventListener('click', () => {
+        updateCodeSnippet();
+        codeModal.classList.remove('hidden');
+        codeModal.classList.add('flex');
+      });
+
+      btnCloseModal.addEventListener('click', () => {
+        codeModal.classList.add('hidden');
+        codeModal.classList.remove('flex');
+      });
+
+      codeModal.addEventListener('click', (e) => {
+        if (e.target === codeModal) {
+          btnCloseModal.click();
+        }
+      });
+
+      tabUsage.addEventListener('click', () => {
+        tabUsage.classList.add('active', 'border-purple-500', 'text-purple-300');
+        tabUsage.classList.remove('border-transparent', 'text-slate-400');
+        tabSource.classList.remove('active', 'border-purple-500', 'text-purple-300');
+        tabSource.classList.add('border-transparent', 'text-slate-400');
+
+        contentUsage.classList.remove('hidden');
+        contentSource.classList.add('hidden');
+      });
+
+      tabSource.addEventListener('click', () => {
+        tabSource.classList.add('active', 'border-purple-500', 'text-purple-300');
+        tabSource.classList.remove('border-transparent', 'text-slate-400');
+        tabUsage.classList.remove('active', 'border-purple-500', 'text-purple-300');
+        tabUsage.classList.add('border-transparent', 'text-slate-400');
+
+        contentSource.classList.remove('hidden');
+        contentUsage.classList.add('hidden');
+      });
+
+      btnCopySnippet.addEventListener('click', () => copyTextToClipboard(snippetCode.textContent));
+      btnCopyLibrary.addEventListener('click', () => copyTextToClipboard(rawLibraryCode));
+
+      btnDownloadLibrary.addEventListener('click', () => {
+        const blob = new Blob([rawLibraryCode], { type: 'application/javascript;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'aurafx.js';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+    });
+  </script>
+</body>
+</html>
